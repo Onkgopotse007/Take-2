@@ -335,7 +335,7 @@ describe('Picking from captured piles', () => {
     expect(v.players.find((p) => p.id === 'b')).toMatchObject({ top: { id: '6D' }, capturedCount: 2 });
   });
 
-  it('not twice in a row from the same pile', () => {
+  it('one number never takes two cards from the same pile', () => {
     const s = table({
       hands: { a: ['3H', '2C'], b: ['8C'], c: ['9D'] },
       builds: [{ owner: 'a', groups: [['6S', '4D']] }],
@@ -346,7 +346,29 @@ describe('Picking from captured piles', () => {
     expect(groupIds(ok(after, pick('a', 'c', 'b1')), 'b1')).toEqual([['4D', '6S'], ['5D', '5H']]);
   });
 
-  it('unless the card taken made the number by itself: then the next card may be taken', () => {
+  it('not even with another pile in between', () => {
+    const s = table({
+      hands: { a: ['3H', '2C'], b: ['8C'], c: ['9D'] },
+      builds: [{ owner: 'a', groups: [['6S', '4D']] }],
+      captured: { b: ['3C', '3D'], c: ['4H'] },
+    });
+    rejects(run(s, pick('a', 'b', 'b1'), pick('a', 'c', 'b1')), pick('a', 'b', 'b1'), 'SAME_PILE_TWICE');
+  });
+
+  it('once the number is complete, every pile is free again', () => {
+    const s = table({
+      hands: { a: ['7H', '2C'], b: ['8C'], c: ['9D'] },
+      builds: [{ owner: 'a', groups: [['6S', '4D']] }],
+      captured: { b: ['2D', '3C', '3D'], c: ['4H'] },
+      loose: ['3S'],
+    });
+    const complete = run(s, pick('a', 'b', 'b1'), pick('a', 'c', 'b1'), gather('a', '3S', 'b1'));
+    const again = ok(complete, pick('a', 'b', 'b1'));
+    rejects(again, pick('a', 'b', 'b1'), 'SAME_PILE_TWICE');
+    expect(groupIds(ok(again, add('a', '7H', 'b1')), 'b1')).toEqual([['4D', '6S'], ['3D', '3S', '4H'], ['3C', '7H']]);
+  });
+
+  it('a card that makes the number by itself completes it, so the card under it may be taken next', () => {
     const s = table({
       hands: { a: ['4H', '2C'], b: ['8C'], c: ['9D'] },
       builds: [{ owner: 'a', groups: [['5S', '2D']] }],

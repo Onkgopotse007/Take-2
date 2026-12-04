@@ -42,7 +42,7 @@ const REASONS: Record<RejectionCode, string> = {
   BASE_COUNT: 'The base must leave cards that share out equally.',
   OWN_PILE: 'You cannot take from your own captured pile.',
   EMPTY_PILE: 'That captured pile is empty.',
-  SAME_PILE_TWICE: 'You cannot take from the same captured pile twice in a row.',
+  SAME_PILE_TWICE: 'Finish this number before taking from that pile again.',
   TOO_MUCH: 'That goes over the number.',
   WRONG_TOTAL: 'Those cards do not make that number.',
   OVER_TEN: 'A build cannot go over 10.',
@@ -389,7 +389,7 @@ function deal(s: KhasinoState, handSize: number, round: 1 | 2, ev: Events): void
 function startTurn(s: KhasinoState): void {
   s.progress = {
     picked: false,
-    lastPick: null,
+    openFrom: {},
     start: structuredClone({ loose: s.loose, builds: s.builds, nextBuildId: s.nextBuildId }),
   };
 }
@@ -431,17 +431,17 @@ function pick(s: KhasinoState, p: KhasinoPlayer, from: PlayerId, target: string,
   const owner = s.players.find((pl) => pl.id === from);
   if (!owner) return 'NO_SUCH_PILE';
   if (owner.captured.length === 0) return 'EMPTY_PILE';
-  const last = s.progress!.lastPick;
-  if (last && last.from === from && !last.alone) return 'SAME_PILE_TWICE';
   const b = targetPile(s, target, p.id);
   if (!b) return 'NO_SUCH_PILE';
+  const openFrom = s.progress!.openFrom;
+  if (openFrom[b.id]?.includes(from)) return 'SAME_PILE_TWICE';
   const card = owner.captured.pop()!;
-  const alone = b.open.length === 0 && cardValue(card) === b.value;
   const code = addToOpen(b, [card]);
   if (code) return code;
+  if (b.open.length === 0) delete openFrom[b.id];
+  else openFrom[b.id] = [...(openFrom[b.id] ?? []), from];
   if (!sameSide(s, b.owner, p.id)) b.mustCapture = true;
   s.progress!.picked = true;
-  s.progress!.lastPick = { from, alone };
   ev.push({ type: 'picked', player: p.id, from, card, target: b.id });
   return null;
 }
@@ -456,6 +456,7 @@ function gather(s: KhasinoState, p: KhasinoPlayer, cardId: string, target: strin
   if (!b) return 'NO_SUCH_PILE';
   const code = addToOpen(b, [card!]);
   if (code) return code;
+  if (b.open.length === 0) delete s.progress!.openFrom[b.id];
   if (!sameSide(s, b.owner, p.id)) b.mustCapture = true;
   ev.push({ type: 'gathered', player: p.id, card: card!, target: b.id });
   return null;

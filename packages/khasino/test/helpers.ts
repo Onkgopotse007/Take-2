@@ -65,7 +65,7 @@ export function table(spec: TableSpec): KhasinoState {
     cut: { taken: 0, base: 0 },
     result: null,
   };
-  s.progress = { picked: false, lastPick: null, start: structuredClone({ loose: s.loose, builds: s.builds, nextBuildId: s.nextBuildId }) };
+  s.progress = { picked: false, openFrom: {}, start: structuredClone({ loose: s.loose, builds: s.builds, nextBuildId: s.nextBuildId }) };
   return s;
 }
 

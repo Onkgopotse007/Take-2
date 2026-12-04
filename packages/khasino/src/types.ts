@@ -54,8 +54,11 @@ export type StraightKind =
 export interface TurnProgress {
   /** A card has been taken from a captured pile this turn. Picks cannot be undone. */
   picked: boolean;
-  /** The last pick: `alone` if that card made the number by itself, which frees the card under it. */
-  lastPick: { from: PlayerId; alone: boolean } | null;
+  /**
+   * By build id: the captured piles that cards in its unfinished number came from. One number never
+   * takes two cards from the same pile; once it is complete, every pile is free again.
+   */
+  openFrom: Record<string, PlayerId[]>;
   /** The table at the start of the turn, for undo. */
   start: { loose: Card[]; builds: Build[]; nextBuildId: number };
 }
