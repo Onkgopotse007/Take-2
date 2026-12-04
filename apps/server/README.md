@@ -56,7 +56,7 @@ Room type `khasino` (`src/khasino-table.ts`), joined with `{ game: 'khasino' }`.
 | Timer | Default | What happens |
 | --- | --- | --- |
 | Turn | 40 s of idleness | Set with `KHASINO_TURN_SECONDS`. Every move by the player to act starts it again. Out of time: the turn is undone if it can be, then the timer plays (see CLAUDE.md). Three in a row loses the game. |
-| Disconnected turn | 10 s | The same for a player who has dropped. |
+| Disconnected turn | 20 s | The same for a player who has dropped, so they have about a minute to come back before three time-outs lose the game. |
 | Leave it | 5 s | 4 hands: the owner's window when their partner plays on their build. Then the capture stands. |
 | Last call | 5 s | After the last card, straights can still be called. Then the game is scored. |
 

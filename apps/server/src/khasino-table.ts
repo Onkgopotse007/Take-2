@@ -36,7 +36,7 @@ export interface KhasinoTimings {
 
 export const DEFAULT_KHASINO_TIMINGS: KhasinoTimings = {
   turnMs: 40_000,
-  disconnectedTurnMs: 10_000,
+  disconnectedTurnMs: 20_000,
   leaveItMs: 5_000,
   lastCallMs: 5_000,
 };
