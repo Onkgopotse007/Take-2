@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { boot, type ColyseusTestServer } from '@colyseus/testing';
 import type { Room as ClientRoom } from '@colyseus/sdk';
 import { createApp } from '../src/app';
-import type { MadagascarSnapshot, TableSnapshot } from '../src/protocol';
+import type { KhasinoSnapshot, MadagascarSnapshot, TableSnapshot } from '../src/protocol';
 import { CODE_LENGTH } from '../src/random';
 import { TableRoom } from '../src/room';
 import { DEFAULT_TIMINGS } from '../src/table';
@@ -185,5 +185,40 @@ describe('MadagascarRoom', () => {
     const host = await colyseus.sdk.create('table', { name: 'A' });
     await expect(colyseus.sdk.joinById(host.roomId, { name: 'B', game: 'madagascar' })).rejects.toThrow(`Table ${host.roomId} is a Take 2 table.`);
     await host.leave();
+  });
+});
+
+describe('KhasinoRoom', () => {
+  it('creates a table others join by code, and starts with the cut', async () => {
+    const host = await colyseus.sdk.create('khasino', { name: 'Thabo', game: 'khasino' });
+    const guest = await colyseus.sdk.joinById(host.roomId, { name: 'Neo', game: 'khasino' });
+    const playing = new Promise<KhasinoSnapshot>((resolve) => {
+      const off = guest.onMessage('table', (snap: KhasinoSnapshot) => {
+        if (snap.status === 'playing') {
+          off();
+          resolve(snap);
+        }
+      });
+    });
+    host.send('start', {});
+    const snap = await playing;
+    expect(snap.seats.map((s) => s.name)).toEqual(['Thabo', 'Neo']);
+    expect(snap.game!.mode).toBe('twoHands');
+    expect(snap.game!.phase).toBe('cut');
+    expect(snap.game!.hand).toEqual([]);
+    expect(snap.deadlineKind).toBe('turn');
+    await guest.leave();
+    await host.leave();
+  });
+
+  it('says so when a code from another game is used on the Khasino site, and the other way round', async () => {
+    const take2 = await colyseus.sdk.create('table', { name: 'A' });
+    await expect(colyseus.sdk.joinById(take2.roomId, { name: 'B', game: 'khasino' })).rejects.toThrow(`Table ${take2.roomId} is a Take 2 table.`);
+    const khasino = await colyseus.sdk.create('khasino', { name: 'A', game: 'khasino' });
+    await expect(colyseus.sdk.joinById(khasino.roomId, { name: 'B', game: 'madagascar' })).rejects.toThrow(
+      `Table ${khasino.roomId} is a Khasino table.`,
+    );
+    await take2.leave();
+    await khasino.leave();
   });
 });

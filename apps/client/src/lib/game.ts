@@ -7,4 +7,4 @@ export function gameFor(hostname: string): GameKind {
 
 export const GAME: GameKind = gameFor(location.hostname);
 
-export const GAME_NAME: Record<GameKind, string> = { take2: 'Take 2', madagascar: 'Madagascar' };
+export const GAME_NAME: Record<GameKind, string> = { take2: 'Take 2', madagascar: 'Madagascar', khasino: 'Khasino' };

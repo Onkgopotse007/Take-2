@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { createTable } from '../net/session';
 import { CODE_PATTERN, loadName, normaliseCode, saveName } from '../lib/prefs';
 import { GAME, GAME_NAME } from '../lib/game';
+import type { GameKind } from '@take2/server/protocol';
 
-const TAGLINE = {
+const TAGLINE: Record<GameKind, string> = {
   take2: 'Crusades, the way we play it at home.',
   madagascar: 'Turn a card and hope it is not the suit on top.',
+  khasino: 'Build it up, then take it out.',
 };
 
 export function Home({ navigate }: { navigate(path: string): void }) {
