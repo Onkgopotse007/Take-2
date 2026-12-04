@@ -13,14 +13,18 @@ export class Seating {
   hostId: string | null = null;
   private keys = new Map<string, string>();
 
-  constructor(private readonly rng: Rng) {}
+  /** `maxSeats` defaults to the Take 2 limit; Khasino seats at most 4. */
+  constructor(
+    private readonly rng: Rng,
+    readonly maxSeats: number = MAX_PLAYERS,
+  ) {}
 
   get count(): number {
     return this.seats.length;
   }
 
   get full(): boolean {
-    return this.seats.length >= MAX_PLAYERS;
+    return this.seats.length >= this.maxSeats;
   }
 
   seat(id: string): Seat | undefined {

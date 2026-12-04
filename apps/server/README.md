@@ -48,3 +48,16 @@ All timers run on the server clock (`src/table.ts`, `DEFAULT_TIMINGS`):
 | Round break | 10 s | Between rounds. Interstitial ads will go here. |
 
 Randomness uses `node:crypto`. A small seeded RNG could be brute-forced from an observed deal.
+
+## Khasino
+
+Room type `khasino` (`src/khasino-table.ts`), joined with `{ game: 'khasino' }`. Seats 2 to 4 players; the number seated sets the mode. Messages are `KhasinoClientMessages` and `KhasinoServerMessages` in `src/protocol.ts`: `move` is any Khasino engine move without `player`, except the server's own `timeout`, `close` and `forfeit`.
+
+| Timer | Default | What happens |
+| --- | --- | --- |
+| Turn | 40 s of idleness | Set with `KHASINO_TURN_SECONDS`. Every move by the player to act starts it again. Out of time: the turn is undone if it can be, then the timer plays (see CLAUDE.md). Three in a row loses the game. |
+| Disconnected turn | 20 s | The same for a player who has dropped, so they have about a minute to come back before three time-outs lose the game. |
+| Leave it | 5 s | 4 hands: the owner's window when their partner plays on their build. Then the capture stands. |
+| Last call | 5 s | After the last card, straights can still be called. Then the game is scored. |
+
+The snapshot's `deadlineKind` says which of these `deadline` belongs to. After a game, the winner shuffles the next one (one of the winning team, at random); after a game nobody wins, the same player shuffles again.

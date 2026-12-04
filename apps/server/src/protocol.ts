@@ -6,9 +6,15 @@ import type {
   Move as MadagascarMove,
   RejectionCode as MadagascarRejectionCode,
 } from '@take2/madagascar';
+import type {
+  GameEvent as KhasinoEvent,
+  KhasinoView,
+  Move as KhasinoMove,
+  RejectionCode as KhasinoRejectionCode,
+} from '@take2/khasino';
 
 /** Which game a table plays. Each has its own room type and site. */
-export type GameKind = 'take2' | 'madagascar';
+export type GameKind = 'take2' | 'madagascar' | 'khasino';
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -70,6 +76,7 @@ export interface TableSnapshot {
 export type ServerRejectionCode =
   | RejectionCode
   | MadagascarRejectionCode
+  | KhasinoRejectionCode
   | 'BAD_MESSAGE'
   | 'TOO_EARLY'
   | 'BEATEN_TO_IT'
@@ -125,5 +132,52 @@ export interface MadagascarSnapshot {
 export interface MadagascarServerMessages {
   table: MadagascarSnapshot;
   events: MadagascarEvent[];
+  rejected: Rejection;
+}
+
+// ---------------------------------------------------------------------------
+// Khasino
+// ---------------------------------------------------------------------------
+
+/** A Khasino move as a client sends it. Time-outs, closing the game and forfeits are the server's. */
+export type KhasinoClientMove = DistributiveOmit<
+  Exclude<KhasinoMove, { type: 'timeout' } | { type: 'close' } | { type: 'forfeit' }>,
+  'player'
+>;
+
+/** Client -> server message types for a Khasino table. */
+export interface KhasinoClientMessages {
+  start: Record<string, never>;
+  move: KhasinoClientMove;
+  sync: Record<string, never>;
+}
+
+/**
+ * What the current `deadline` is for:
+ * - `turn`: the player to act has been idle; at the deadline the timer plays for them.
+ * - `leaveIt`: 4 hands, the owner's window to tap "Leave it"; at the deadline the capture stands.
+ * - `lastCall`: straights can still be called; at the deadline the game is scored.
+ */
+export type KhasinoDeadlineKind = 'turn' | 'leaveIt' | 'lastCall';
+
+/** Sent as `table` to each player of a Khasino table after every change. */
+export interface KhasinoSnapshot {
+  code: string;
+  you: string;
+  seatKey: string | null;
+  hostId: string | null;
+  seats: Seat[];
+  status: TableStatus;
+  /** Games won at this table, by player id. In 4 hands both partners get a win. */
+  wins: Record<string, number>;
+  game: KhasinoView | null;
+  deadline: number | null;
+  deadlineKind: KhasinoDeadlineKind | null;
+  serverNow: number;
+}
+
+export interface KhasinoServerMessages {
+  table: KhasinoSnapshot;
+  events: KhasinoEvent[];
   rejected: Rejection;
 }

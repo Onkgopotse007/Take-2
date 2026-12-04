@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CloseCode, Room, ServerError, matchMaker, type Client } from '@colyseus/core';
+import { KhasinoTable, khasinoTimingsFromEnv, type KhasinoTimings } from './khasino-table';
 import { MadagascarTable } from './madagascar-table';
 import type { GameKind, JoinOptions } from './protocol';
 import { cryptoRng, generateCode } from './random';
@@ -29,7 +30,7 @@ export interface TableSetup {
   outbox: { send(playerId: string, type: string, message: unknown): void };
 }
 
-const GAME_NAMES: Record<GameKind, string> = { take2: 'Take 2', madagascar: 'Madagascar' };
+const GAME_NAMES: Record<GameKind, string> = { take2: 'Take 2', madagascar: 'Madagascar', khasino: 'Khasino' };
 
 /** How long Colyseus holds a dropped session. After that, players rejoin with their seat key. */
 export const RECONNECT_SECONDS = 120;
@@ -153,6 +154,17 @@ export class MadagascarRoom extends TableRoom {
 
   protected createTable(setup: TableSetup): SeatedTable {
     return new MadagascarTable(setup);
+  }
+}
+
+/** A Khasino table (room type `khasino`). Join codes are unique across all the games. */
+export class KhasinoRoom extends TableRoom {
+  readonly game: GameKind = 'khasino';
+  /** Read from the environment when the room is made, so the turn timer changes without a code change. Overridden in tests. */
+  khasinoTimings: KhasinoTimings = khasinoTimingsFromEnv();
+
+  protected createTable(setup: TableSetup): SeatedTable {
+    return new KhasinoTable({ ...setup, khasinoTimings: this.khasinoTimings });
   }
 }
 

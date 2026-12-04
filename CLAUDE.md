@@ -234,7 +234,7 @@ A straight loses the game outright for the player, or the team in 4 hands. The o
 - A tied stat scores for nobody. Most points wins; a tie for most points means nobody wins. The table keeps a win tally as the other games do.
 
 ### Timer and leaving
-- Turn timer 40 seconds of idleness, set on the server by configuration (no code change). Every action during a turn (taking a card, moving a card) starts the 40 seconds again. On time-out the turn is undone if it still can be, then the server plays for the player: a random free play if free play is allowed and not a straight, otherwise a random card added to their build if one fits, otherwise a random capture. A move made by the timer cannot be called out. If none of these is possible, the player has no move that is not a straight: it counts as a straight and they lose.
+- Turn timer 40 seconds of idleness, set on the server by configuration (no code change): `KHASINO_TURN_SECONDS` on the `take2-server` Deployment. A player who has disconnected gets 20 seconds instead. Every action during a turn (taking a card, moving a card) starts the 40 seconds again. On time-out the turn is undone if it still can be, then the server plays for the player: a random free play if free play is allowed and not a straight, otherwise a random card added to their build if one fits, otherwise a random capture. A move made by the timer cannot be called out. If none of these is possible, the player has no move that is not a straight: it counts as a straight and they lose.
 - Three time-outs in a row, or leaving the table, loses outright (the team in 4 hands), with the same result as a straight.
 
 ## Deployment

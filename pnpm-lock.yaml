@@ -229,6 +229,9 @@ importers:
       '@take2/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@take2/khasino':
+        specifier: workspace:*
+        version: link:../../packages/khasino
       '@take2/madagascar':
         specifier: workspace:*
         version: link:../../packages/madagascar
