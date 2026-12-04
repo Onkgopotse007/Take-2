@@ -172,6 +172,71 @@ The creator's note, shown with the rules: "We called it Madagascar, maybe becaus
 - Shared places use competition ranking (two sharing 1st are followed by 3rd). The results show everyone ranked; everyone in first place gets a win in the table's tally.
 - Turn timer 10 seconds: on time-out a random card is turned (phase 1) or played from the hand (phase 2).
 
+## Khasino (third game)
+
+Known across Botswana as casino. The public name is **Khasino** everywhere (title, address, app name) so the ad network does not read it as gambling; the rules text says "Known across Botswana as casino. No money, no betting." Address: `https://khasino.code-crunchers.com`. Engine `packages/khasino`, room type `khasino`, screens in `apps/client/src/components/khasino`, otherwise wired like Madagascar. This section is the source of truth for it.
+
+### Modes and deck
+- 40 cards: Ace to 10 in four suits. An Ace counts as 1. Builds go up to 10.
+- **2 hands:** 1 v 1, two rounds. **3 hands:** 1 v 1 v 1, one round. **4 hands:** 2 v 2, partners opposite, one round.
+- Nobody knows anyone else's hand, partners included, and there is no way to show it.
+
+### Dealing
+- The **shuffler** is random for the first game, then the winner (in 4 hands, the winning team chooses which of them). After a game nobody wins, the same shuffler shuffles again. The **cutter** is the next player clockwise. Play is clockwise, from the cutter round to the shuffler.
+- The cutter may take up to 4 cards for themselves and lay up to 4 base cards face up, one at a time and in any order, blind (each card is random; they see it once it is taken or laid). Their cards count towards their hand; the shuffler deals the rest.
+- The cards dealt into hands (cutter's included) must divide equally: 3 hands base 1 or 4 (13 or 12 each), 4 hands base 0 or 4 (10 or 9 each).
+- **2 hands, round 1:** base plus hands is 20 cards, so base 0, 2 or 4 (10, 9 or 8 each). **Round 2:** the other 20 cards are dealt 10 each, with no cutting and no base. Loose cards and captured piles carry over; a build left at the end of round 1 is a straight.
+
+### A turn
+- A player plays exactly one card from their hand. Before it, they may pick top cards from captured piles (see below).
+- **Free play:** put the card down loose on the table.
+- **Build:** the hand card plus one or more loose table cards totalling a number makes a build of that number, owned by that player. The builder (or, in 4 hands, their partner) must hold that number, but this is never checked when building (see straights).
+- **Add to a build** owned by you or your partner: a hand card, alone or with loose table cards or picked cards, totalling its number.
+- **Raise:** another player may put a card (with loose table cards if they like) on an unlocked build to make a bigger number. It becomes the raiser's build. An unlocked raise can itself be raised. Nobody can raise their own build.
+- **Locked:** a build is locked once it holds its number twice (for example 5 + 3 and 6 + 2, or 5 + 3 and an 8). A locked build cannot be raised.
+- **Reef:** playing a card equal to your own build's number onto it without capturing. A player holding two or more of that number chooses reef or capture.
+- **Capture:** playing a card equal to a build's number, or to a loose card, takes that pile, whoever owns it. Only that pile is taken. Captured cards go face down on top of the player's one captured pile (one per player, also in 4 hands); only its top card shows.
+- **2 hands, round 1:** a player may own only one build at a time, and capturing an opponent's build while owning one is allowed.
+
+### Picking from captured piles
+- Before playing their card, a player may take the top card of another player's captured pile (opponent's or partner's, never their own) to add to a build they or their partner own, alone or with their hand card, or to build up a pile they are about to capture.
+- Only the top card is ever shown. Nobody looks under it.
+- A number never takes two cards from the same captured pile, even with another pile in between (a 3 from player 1, a 4 from player 2, then back to player 1 is not allowed while that number is unfinished). Once the number is complete, every pile is free again, so a card that makes the number by itself (a 7 towards a 7) frees the card under it.
+- A picked card cannot start a build. A single loose card already of that number counts as a pile, so picking towards it is allowed.
+- Loose cards can be moved onto a pile the same way, or put together into a pile of their total to capture that turn. The player can undo, putting the table and captured piles back as they were at the start of the turn. So that undo cannot be used to look under a top card, the card under a taken card stays face down until the number it went into is complete; once such a card has been turned up, the turn can no longer be undone.
+
+### Straights
+A straight loses the game outright for the player, or the team in 4 hands. The other side wins; in 3 hands the game ends and the higher scorer of the other two wins (a tie means nobody wins). There are two kinds.
+
+**Caught at the end (by the game):** a build still on the table at the end of round 1 of 2 hands or the end of the game is a straight for its owner. If both sides have one, nobody wins (2 and 4 hands); in 3 hands, if two players have one, the third wins. This is how a build of a number nobody on that side held is caught; until then an opponent may still capture it.
+
+**Called out (by players):** every player has a Straight button. Nothing shows when a straight is there, and the server never sends who can be called. A call is open until the next player plays their card. After the last card of the game, calls stay open for a few seconds before the game is scored. A correct call ends the game; a wrong call is refused and costs nothing. Callable straights:
+- Before capturing, not first building up the pile with every loose table card and top captured card (not your own) that makes its number. Example: capturing a 10 while a 6 and a 4 sit on top of other players' piles.
+- While you or your partner own a build, free playing when loose table cards or top captured cards, with or without the card played, could have made that number.
+- Free playing a card that could have captured: free playing a 5 when a loose 5 is on the table, or when a loose 2 and 3 could have been built into a 5 and captured.
+- **2 hands, round 1:** free playing while owning a build.
+
+### 4 hands: "Leave it"
+- When a player plays a matching card on their partner's build, the owner has 5 seconds to tap "Leave it". If they do, the card goes onto the build as a reef instead of capturing it.
+
+### End and scoring
+- Loose cards left at the end go to the last player to capture. Then straights at the end are checked.
+- Each player or team counts their captured cards (2 hands: both rounds together):
+
+| What | Points |
+| --- | --- |
+| Most spades | 2 |
+| Most cards | 2 |
+| Each Ace | 1 |
+| 10 of diamonds | 2 |
+| 2 of spades | 1 |
+
+- A tied stat scores for nobody. Most points wins; a tie for most points means nobody wins. The table keeps a win tally as the other games do.
+
+### Timer and leaving
+- Turn timer 40 seconds of idleness, set on the server by configuration (no code change). Every action during a turn (taking a card, moving a card) starts the 40 seconds again. On time-out the turn is undone if it still can be, then the server plays for the player: a random free play if free play is allowed and not a straight, otherwise a random card added to their build if one fits, otherwise a random capture. A move made by the timer cannot be called out. If none of these is possible, the player has no move that is not a straight: it counts as a straight and they lose.
+- Three time-outs in a row, or leaving the table, loses outright (the team in 4 hands), with the same result as a straight.
+
 ## Deployment
 
 ### VM
