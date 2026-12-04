@@ -2,6 +2,7 @@ import { cardFromId, createSeededRng } from '@take2/engine';
 import { expect } from 'vitest';
 import {
   applyMove,
+  freshProgress,
   modeFor,
   type Build,
   type GameEvent,
@@ -65,7 +66,7 @@ export function table(spec: TableSpec): KhasinoState {
     cut: { taken: 0, base: 0 },
     result: null,
   };
-  s.progress = { picked: false, openFrom: {}, start: structuredClone({ loose: s.loose, builds: s.builds, nextBuildId: s.nextBuildId }) };
+  s.progress = freshProgress(s);
   return s;
 }
 

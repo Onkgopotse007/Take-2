@@ -192,7 +192,7 @@ Known across Botswana as casino. The public name is **Khasino** everywhere (titl
 - **Free play:** put the card down loose on the table.
 - **Build:** the hand card plus one or more loose table cards totalling a number makes a build of that number, owned by that player. The builder (or, in 4 hands, their partner) must hold that number, but this is never checked when building (see straights).
 - **Add to a build** owned by you or your partner: a hand card, alone or with loose table cards or picked cards, totalling its number.
-- **Raise:** anyone may put a card (with loose table cards if they like) on an unlocked build to make a bigger number. It becomes the raiser's build. An unlocked raise can itself be raised.
+- **Raise:** another player may put a card (with loose table cards if they like) on an unlocked build to make a bigger number. It becomes the raiser's build. An unlocked raise can itself be raised. Nobody can raise their own build.
 - **Locked:** a build is locked once it holds its number twice (for example 5 + 3 and 6 + 2, or 5 + 3 and an 8). A locked build cannot be raised.
 - **Reef:** playing a card equal to your own build's number onto it without capturing. A player holding two or more of that number chooses reef or capture.
 - **Capture:** playing a card equal to a build's number, or to a loose card, takes that pile, whoever owns it. Only that pile is taken. Captured cards go face down on top of the player's one captured pile (one per player, also in 4 hands); only its top card shows.
@@ -203,7 +203,7 @@ Known across Botswana as casino. The public name is **Khasino** everywhere (titl
 - Only the top card is ever shown. Nobody looks under it.
 - A number never takes two cards from the same captured pile, even with another pile in between (a 3 from player 1, a 4 from player 2, then back to player 1 is not allowed while that number is unfinished). Once the number is complete, every pile is free again, so a card that makes the number by itself (a 7 towards a 7) frees the card under it.
 - A picked card cannot start a build. A single loose card already of that number counts as a pile, so picking towards it is allowed.
-- Loose cards can be moved onto a pile the same way, or put together into a pile of their total to capture that turn. Until a card has been picked, the player can undo and put the table back as it was at the start of the turn.
+- Loose cards can be moved onto a pile the same way, or put together into a pile of their total to capture that turn. The player can undo, putting the table and captured piles back as they were at the start of the turn. So that undo cannot be used to look under a top card, the card under a taken card stays face down until the number it went into is complete; once such a card has been turned up, the turn can no longer be undone.
 
 ### Straights
 A straight loses the game outright for the player, or the team in 4 hands. The other side wins; in 3 hands the game ends and the higher scorer of the other two wins (a tie means nobody wins). There are two kinds.
@@ -234,7 +234,7 @@ A straight loses the game outright for the player, or the team in 4 hands. The o
 - A tied stat scores for nobody. Most points wins; a tie for most points means nobody wins. The table keeps a win tally as the other games do.
 
 ### Timer and leaving
-- Turn timer 40 seconds of idleness, set on the server by configuration (no code change). Every action during a turn (taking a card, moving a card) starts the 40 seconds again. On time-out the table is put back as it was at the start of the turn (unless a card was picked), then the server plays for the player: a random free play if free play is allowed and not a straight, otherwise a random card added to their build if one fits, otherwise a random capture. A move made by the timer cannot be called out. If none of these is possible, the player has no move that is not a straight: it counts as a straight and they lose.
+- Turn timer 40 seconds of idleness, set on the server by configuration (no code change). Every action during a turn (taking a card, moving a card) starts the 40 seconds again. On time-out the turn is undone if it still can be, then the server plays for the player: a random free play if free play is allowed and not a straight, otherwise a random card added to their build if one fits, otherwise a random capture. A move made by the timer cannot be called out. If none of these is possible, the player has no move that is not a straight: it counts as a straight and they lose.
 - Three time-outs in a row, or leaving the table, loses outright (the team in 4 hands), with the same result as a straight.
 
 ## Deployment

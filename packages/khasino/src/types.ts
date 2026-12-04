@@ -52,15 +52,23 @@ export type StraightKind =
 
 /** Where the current turn has got to before the player's hand card. */
 export interface TurnProgress {
-  /** A card has been taken from a captured pile this turn. Picks cannot be undone. */
-  picked: boolean;
+  /**
+   * A card that was face down at the start of the turn has been turned up, so the turn can no longer
+   * be undone (otherwise taking a top card and undoing would let a player look under it).
+   */
+  revealed: boolean;
+  /**
+   * Captured piles whose top card is face down for now: a card was taken from them towards a number
+   * that is not finished yet. The card is turned up when that number is complete.
+   */
+  hidden: PlayerId[];
   /**
    * By build id: the captured piles that cards in its unfinished number came from. One number never
    * takes two cards from the same pile; once it is complete, every pile is free again.
    */
   openFrom: Record<string, PlayerId[]>;
-  /** The table at the start of the turn, for undo. */
-  start: { loose: Card[]; builds: Build[]; nextBuildId: number };
+  /** The table and captured piles at the start of the turn, for undo. */
+  start: { loose: Card[]; builds: Build[]; nextBuildId: number; captured: Record<PlayerId, Card[]> };
 }
 
 /** 4 hands: a capture of the partner's build, waiting for the owner's "Leave it". */
@@ -156,7 +164,7 @@ export type Move =
   | { type: 'gather'; player: PlayerId; cardId: string; target: string }
   /** Put loose cards together into a pile of their total, to capture this turn. */
   | { type: 'combine'; player: PlayerId; cardIds: string[] }
-  /** Put the table back as it was at the start of the turn. Not after a pick. */
+  /** Put the table and captured piles back as they were at the start of the turn. Not once a face-down card has been turned up. */
   | { type: 'undo'; player: PlayerId }
   /** Play a card from the hand. Ends the turn. */
   | { type: 'play'; player: PlayerId; cardId: string; action: PlayAction }
@@ -204,6 +212,8 @@ export type RejectionCode =
   | 'OWN_PILE'
   | 'EMPTY_PILE'
   | 'SAME_PILE_TWICE'
+  | 'FACE_DOWN'
+  | 'OWN_BUILD'
   | 'TOO_MUCH'
   | 'WRONG_TOTAL'
   | 'OVER_TEN'

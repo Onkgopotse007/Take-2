@@ -21,6 +21,7 @@ export {
   othersTops,
   scoreSides,
   candidatePlays,
+  freshProgress,
   type KhasinoOptions,
 } from './engine';
 export * from './view';

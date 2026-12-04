@@ -251,6 +251,10 @@ describe('A turn', () => {
     rejects(ok(s, freePlay('b', '2C')), raise('c', '6C', 'b1'), 'OVER_TEN');
   });
 
+  it('nobody can raise their own build', () => {
+    rejects(three({ loose: ['7D'], builds: [{ owner: 'a', groups: [['4S', '2S']] }] }), raise('a', 'AH', 'b1'), 'OWN_BUILD');
+  });
+
   it('a locked build (holding its number twice) cannot be raised', () => {
     const s = three({ builds: [{ owner: 'b', groups: [['5S', '3S'], ['8C']] }] });
     rejects(s, raise('a', 'AH', 'b1'), 'LOCKED');
@@ -409,13 +413,36 @@ describe('Picking from captured piles', () => {
     expect(captured(done, 'a').sort()).toEqual(['2S', '3D', '5C', '5H']);
   });
 
-  it('the turn can be undone until a card is taken from a captured pile', () => {
+  it('the turn can be undone: loose cards and taken cards go back where they were', () => {
     const s = nine({ loose: ['2D'] });
-    const gathered = ok(s, gather('a', '2D', 'b1'));
-    const undone = ok(gathered, { type: 'undo', player: 'a' });
+    const undone = ok(run(s, gather('a', '2D', 'b1'), pick('a', 'b', 'b1')), { type: 'undo', player: 'a' });
     expect(looseIds(undone)).toEqual(['2D']);
     expect(groupIds(undone, 'b1')).toEqual([['4D', '5S']]);
-    rejects(ok(s, pick('a', 'b', 'b1')), { type: 'undo', player: 'a' }, 'CANNOT_UNDO');
+    expect(captured(undone, 'b')).toEqual(['9C', '6D']);
+    expect(getPlayerView(undone, 'a').canUndo).toBe(true);
+  });
+
+  it('the card under a taken card stays face down until that number is complete', () => {
+    const s = nine({ builds: [{ owner: 'a', groups: [['5S', '4D']] }, { owner: 'a', groups: [['9S']] }] });
+    const after = ok(s, pick('a', 'b', 'b1'));
+    const seen = getPlayerView(after, 'c').players.find((p) => p.id === 'b')!;
+    expect(seen).toMatchObject({ top: null, topHidden: true, capturedCount: 1 });
+    expect(JSON.stringify(getPlayerView(after, 'a'))).not.toContain('9C');
+    rejects(after, pick('a', 'b', 'b2'), 'FACE_DOWN');
+    // Undo then shows nothing new: the pile is back as it was.
+    expect(getPlayerView(ok(after, { type: 'undo', player: 'a' }), 'a').players.find((p) => p.id === 'b')!.top!.id).toBe('6D');
+  });
+
+  it('once a face-down card is turned up, the turn can no longer be undone', () => {
+    const s = table({
+      hands: { a: ['4H', '2C'], b: ['8C'], c: ['9D'] },
+      builds: [{ owner: 'a', groups: [['5S', '2D']] }],
+      captured: { b: ['3C', '7D'] },
+    });
+    const after = ok(s, pick('a', 'b', 'b1')); // the 7 makes the 7 by itself: the 3 under it is turned up
+    expect(getPlayerView(after, 'a').players.find((p) => p.id === 'b')!.top!.id).toBe('3C');
+    expect(getPlayerView(after, 'a').canUndo).toBe(false);
+    rejects(after, { type: 'undo', player: 'a' }, 'CANNOT_UNDO');
   });
 });
 

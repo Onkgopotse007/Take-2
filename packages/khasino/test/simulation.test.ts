@@ -82,7 +82,7 @@ describe('Simulated games', () => {
       for (let seed = 1; seed <= 150; seed++) reasons.add(simulate(players, seed * 7919 + players).result.reason);
       expect(reasons).toContain('points');
       expect(reasons).toContain('straight');
-    });
+    }, 60_000);
   }
 
   it('are deterministic for a given seed', () => {

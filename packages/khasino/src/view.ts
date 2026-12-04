@@ -6,8 +6,10 @@ export interface PublicPlayer {
   id: PlayerId;
   cardCount: number;
   capturedCount: number;
-  /** The top of their captured pile: the only captured card anyone sees. */
+  /** The top of their captured pile: the only captured card anyone sees. Null while it is face down. */
   top: Card | null;
+  /** A card was just taken from this pile towards a number not finished yet: the card under it is face down. */
+  topHidden: boolean;
   status: 'playing' | 'left';
 }
 
@@ -41,7 +43,7 @@ export interface KhasinoView {
   builds: PublicBuild[];
   turn: PlayerId | null;
   toAct: PlayerId[];
-  /** The player whose turn it is may undo (nothing taken from a captured pile yet). */
+  /** The player whose turn it is may undo (no face-down card turned up yet this turn). */
   canUndo: boolean;
   pending: { capturer: PlayerId; owner: PlayerId; buildId: string; card: Card } | null;
   cut: { taken: number; base: number };
@@ -61,7 +63,8 @@ export function getPlayerView(state: KhasinoState, me: PlayerId): KhasinoView {
       id: p.id,
       cardCount: p.hand.length,
       capturedCount: p.captured.length,
-      top: p.captured[p.captured.length - 1] ?? null,
+      top: state.progress?.hidden.includes(p.id) ? null : (p.captured[p.captured.length - 1] ?? null),
+      topHidden: !!state.progress?.hidden.includes(p.id),
       status: p.status,
     })),
     shuffler: state.shuffler,
@@ -73,7 +76,7 @@ export function getPlayerView(state: KhasinoState, me: PlayerId): KhasinoView {
     builds: state.builds.map((b) => ({ ...structuredClone(b), locked: isLocked(b) })),
     turn: state.turn,
     toAct: playersToAct(state),
-    canUndo: state.phase === 'play' && state.turn === me && !!state.progress && !state.progress.picked,
+    canUndo: state.phase === 'play' && state.turn === me && !!state.progress && !state.progress.revealed,
     pending: pend ? { capturer: pend.capturer, owner: pend.owner, buildId: pend.buildId, card: pend.card } : null,
     cut: { ...state.cut },
     lastCapturer: state.lastCapturer,

@@ -15,6 +15,7 @@ import type {
   RejectionCode,
   SideScore,
   StraightKind,
+  TurnProgress,
 } from './types';
 
 export const MIN_PLAYERS = 2;
@@ -43,6 +44,8 @@ const REASONS: Record<RejectionCode, string> = {
   OWN_PILE: 'You cannot take from your own captured pile.',
   EMPTY_PILE: 'That captured pile is empty.',
   SAME_PILE_TWICE: 'Finish this number before taking from that pile again.',
+  FACE_DOWN: 'That card is face down until you finish the number you are making.',
+  OWN_BUILD: 'You cannot raise your own build.',
   TOO_MUCH: 'That goes over the number.',
   WRONG_TOTAL: 'Those cards do not make that number.',
   OVER_TEN: 'A build cannot go over 10.',
@@ -53,7 +56,7 @@ const REASONS: Record<RejectionCode, string> = {
   MUST_CAPTURE: 'You must capture the pile you built up.',
   NO_PARTNER: 'You have no partner in this game.',
   SINGLE_CARD_BUILD: 'One card on its own is a free play, unless you build it for your partner.',
-  CANNOT_UNDO: 'You cannot undo after taking from a captured pile.',
+  CANNOT_UNDO: 'You cannot undo once a card under a taken card has been turned up.',
   NO_STRAIGHT: 'That is not a straight.',
   CANNOT_CALL: 'You cannot call a straight on your own side.',
 };
@@ -387,11 +390,28 @@ function deal(s: KhasinoState, handSize: number, round: 1 | 2, ev: Events): void
 // --- Before the hand card ---------------------------------------------------
 
 function startTurn(s: KhasinoState): void {
-  s.progress = {
-    picked: false,
+  s.progress = freshProgress(s);
+}
+
+/** Turn progress for a turn starting now. */
+export function freshProgress(s: KhasinoState): TurnProgress {
+  const captured = Object.fromEntries(s.players.map((p) => [p.id, p.captured]));
+  return {
+    revealed: false,
+    hidden: [],
     openFrom: {},
-    start: structuredClone({ loose: s.loose, builds: s.builds, nextBuildId: s.nextBuildId }),
+    start: structuredClone({ loose: s.loose, builds: s.builds, nextBuildId: s.nextBuildId, captured }),
   };
+}
+
+/** The number on these piles is complete: their top cards are turned up again. */
+function turnUp(s: KhasinoState, piles: readonly PlayerId[]): void {
+  const prog = s.progress!;
+  for (const id of piles) {
+    if (!prog.hidden.includes(id)) continue;
+    prog.hidden = prog.hidden.filter((h) => h !== id);
+    if (s.players.find((p) => p.id === id)!.captured.length > 0) prog.revealed = true;
+  }
 }
 
 function myTurn(s: KhasinoState, p: KhasinoPlayer): RejectionCode | null {
@@ -433,15 +453,17 @@ function pick(s: KhasinoState, p: KhasinoPlayer, from: PlayerId, target: string,
   if (owner.captured.length === 0) return 'EMPTY_PILE';
   const b = targetPile(s, target, p.id);
   if (!b) return 'NO_SUCH_PILE';
-  const openFrom = s.progress!.openFrom;
-  if (openFrom[b.id]?.includes(from)) return 'SAME_PILE_TWICE';
+  const prog = s.progress!;
+  if (prog.openFrom[b.id]?.includes(from)) return 'SAME_PILE_TWICE';
+  if (prog.hidden.includes(from)) return 'FACE_DOWN';
   const card = owner.captured.pop()!;
   const code = addToOpen(b, [card]);
   if (code) return code;
-  if (b.open.length === 0) delete openFrom[b.id];
-  else openFrom[b.id] = [...(openFrom[b.id] ?? []), from];
+  // The card under it stays face down until this number is complete.
+  prog.hidden.push(from);
+  prog.openFrom[b.id] = [...(prog.openFrom[b.id] ?? []), from];
+  if (b.open.length === 0) completed(s, b);
   if (!sameSide(s, b.owner, p.id)) b.mustCapture = true;
-  s.progress!.picked = true;
   ev.push({ type: 'picked', player: p.id, from, card, target: b.id });
   return null;
 }
@@ -456,7 +478,7 @@ function gather(s: KhasinoState, p: KhasinoPlayer, cardId: string, target: strin
   if (!b) return 'NO_SUCH_PILE';
   const code = addToOpen(b, [card!]);
   if (code) return code;
-  if (b.open.length === 0) delete s.progress!.openFrom[b.id];
+  if (b.open.length === 0) completed(s, b);
   if (!sameSide(s, b.owner, p.id)) b.mustCapture = true;
   ev.push({ type: 'gathered', player: p.id, card: card!, target: b.id });
   return null;
@@ -475,14 +497,23 @@ function combine(s: KhasinoState, p: KhasinoPlayer, cardIds: string[], ev: Event
   return null;
 }
 
+/** A number on build `b` is complete: the piles it took from are free, and their tops turned up. */
+function completed(s: KhasinoState, b: Build): void {
+  const piles = s.progress!.openFrom[b.id] ?? [];
+  delete s.progress!.openFrom[b.id];
+  turnUp(s, piles);
+}
+
 function undo(s: KhasinoState, p: KhasinoPlayer, ev: Events): RejectionCode | null {
   const turn = myTurn(s, p);
   if (turn) return turn;
-  if (s.progress!.picked) return 'CANNOT_UNDO';
+  if (s.progress!.revealed) return 'CANNOT_UNDO';
   const start = structuredClone(s.progress!.start);
   s.loose = start.loose;
   s.builds = start.builds;
   s.nextBuildId = start.nextBuildId;
+  for (const pl of s.players) pl.captured = start.captured[pl.id] ?? [];
+  s.progress = freshProgress(s);
   ev.push({ type: 'undone', player: p.id });
   return null;
 }
@@ -544,6 +575,7 @@ function play(s: KhasinoState, p: KhasinoPlayer, cardId: string, action: PlayAct
       if (!loose) return 'NO_SUCH_CARD';
       const b = s.builds.find((x) => x.id === action.target);
       if (!b) return 'NO_SUCH_PILE';
+      if (b.owner === p.id) return 'OWN_BUILD';
       if (isLocked(b) || b.open.length > 0 || b.mustCapture) return 'LOCKED';
       const owner = action.forPartner ? partnerOf(s, p.id) : p.id;
       if (!owner) return 'NO_PARTNER';
@@ -734,7 +766,7 @@ function timeout(s: KhasinoState, p: KhasinoPlayer, rng: Rng, ev: Events): Rejec
   if (s.phase === 'leaveIt') return resolvePending(s, p, false, ev);
   const turn = myTurn(s, p);
   if (turn) return turn;
-  if (!s.progress!.picked) undo(s, p, []);
+  if (!s.progress!.revealed) undo(s, p, []);
   const c = candidatePlays(s, p.id, rng);
   const choices = [c.safeFreePlays, c.adds, c.captures].find((list) => list.length > 0);
   if (!choices) {
